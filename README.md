@@ -9,9 +9,9 @@ Documentation on how the patch works can be found in '[Corner Radius](https://no
 ```powershell
 Usage: dwm_radius.exe [-r PX] [-s PX] [-d] [-h]
 
-  -r PX   Window corner radius, 0 to 64 (Windows uses 8)
-  -s PX   Menu, tooltip and thin-border corner radius, 0 to 64 (Windows uses 4), follows -r if not given
-  -d      Restore the original uDWM.dll
+  -r PX   Window corner radius, 0 to 64 (default 8)
+  -s PX   Menu, tooltip, thin border corner radius, 0 to 64 (default 4), follows -r if not defined
+  -d      Restore original uDWM.dll
   -h      Show this help message
 ```
 

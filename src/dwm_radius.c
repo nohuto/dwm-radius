@@ -499,9 +499,9 @@ int wmain(int argc, wchar_t **argv)
         const wchar_t *flag = argv[i];
         if (wcscmp(flag, L"-h") == 0) {
             fputws(L"Usage: dwm_radius.exe [-r PX] [-s PX] [-d] [-h]\n\n"
-                   L"  -r PX   Corner radius, 0 to 64 (default 8)\n"
+                   L"  -r PX   Window corner radius, 0 to 64 (default 8)\n"
                    L"  -s PX   Menu, tooltip, thin border corner radius, 0 to 64 (default 4), follows -r if not defined\n"
-                   L"  -d      Restore the original uDWM.dll\n"
+                   L"  -d      Restore original uDWM.dll\n"
                    L"  -h      Show this help message\n",
                 stdout);
             return 0;
@@ -510,7 +510,7 @@ int wmain(int argc, wchar_t **argv)
         if (wcscmp(flag, L"-d") == 0 && !restore) {
             restore = true;
         } else if (kind < 0 || radius[kind] >= 0 || ++i == argc || !parse_radius(argv[i], &radius[kind])) {
-            fail(0, L"is unknown, repeated or lacks a whole number from 0 to 64, see -h", flag);
+            fail(0, L"is unknown, repeated or doesnt have a whole number from 0 to 64, see -h", flag);
             return 2;
         }
     }

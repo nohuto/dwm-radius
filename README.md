@@ -8,19 +8,19 @@ Documentation on how the patch works can be found in '[Corner Radius](https://no
 
 ### 2px
 
-![](https://github.com/nohuto/dwm-radius/blob/assets/2px.png?raw=true)
+![](https://github.com/nohuto/dwm-radius/blob/main/assets/2px.png?raw=true)
 
 ### 8px (default)
 
-![](https://github.com/nohuto/dwm-radius/blob/assets/8px-default.png?raw=true)
+![](https://github.com/nohuto/dwm-radius/blob/main/assets/8px-default.png?raw=true)
 
 ### 16px
 
-![](https://github.com/nohuto/dwm-radius/blob/assets/16px.png?raw=true)
+![](https://github.com/nohuto/dwm-radius/blob/main/assets/16px.png?raw=true)
 
 ### 32px
 
-![](https://github.com/nohuto/dwm-radius/blob/assets/32px.png?raw=true)
+![](https://github.com/nohuto/dwm-radius/blob/main/assets/32px.png?raw=true)
 
 ## Usage
 

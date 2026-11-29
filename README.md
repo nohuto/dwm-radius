@@ -4,6 +4,24 @@ Sets the corner radius DWM draws on W11 windows and menus by patching the radius
 
 Documentation on how the patch works can be found in '[Corner Radius](https://noverse.dev/docs/win-config/visibility/corner-radius/)'.
 
+## Examples
+
+### 2px
+
+![](https://github.com/nohuto/dwm-radius/blob/assets/2px.png?raw=true)
+
+### 8px (default)
+
+![](https://github.com/nohuto/dwm-radius/blob/assets/8px-default.png?raw=true)
+
+### 16px
+
+![](https://github.com/nohuto/dwm-radius/blob/assets/16px.png?raw=true)
+
+### 32px
+
+![](https://github.com/nohuto/dwm-radius/blob/assets/32px.png?raw=true)
+
 ## Usage
 
 ```powershell

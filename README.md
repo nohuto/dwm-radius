@@ -22,6 +22,10 @@ Documentation on how the patch works can be found in '[Corner Radius](https://no
 
 ![](https://github.com/nohuto/dwm-radius/blob/main/assets/32px.png?raw=true)
 
+### 64px (max)
+
+![](https://github.com/nohuto/dwm-radius/blob/main/assets/64px.png?raw=true)
+
 ## Usage
 
 ```powershell

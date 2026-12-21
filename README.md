@@ -6,6 +6,10 @@ Documentation on how the patch works can be found in '[Corner Radius](https://no
 
 ## Examples
 
+### 0px
+
+![](https://github.com/nohuto/dwm-radius/blob/main/assets/0px.png?raw=true)
+
 ### 2px
 
 ![](https://github.com/nohuto/dwm-radius/blob/main/assets/2px.png?raw=true)

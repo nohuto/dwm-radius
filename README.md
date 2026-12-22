@@ -1,6 +1,9 @@
 # dwm-radius
 
-Sets the corner radius DWM draws on W11 windows and menus by patching the radius loads in `uDWM.dll`.
+Sets the corner radius DWM draws on W11 windows and menus by patching the radius loads in `uDWM.dll`. 
+
+> [!IMPORTANT]
+> Requires 22H2+, 21H2 isn't supported
 
 Documentation on how the patch works can be found in '[Corner Radius](https://noverse.dev/docs/win-config/visibility/corner-radius/)'.
 

@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(dwm_radius VERSION 0.1.0 LANGUAGES C RC)
+project(dwm_radius VERSION 0.1.1 LANGUAGES C RC)
 
 add_executable(dwm_radius src/dwm_radius.c src/dwm_radius.rc)
 target_compile_features(dwm_radius PRIVATE c_std_11)

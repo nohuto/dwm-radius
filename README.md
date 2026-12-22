@@ -51,4 +51,5 @@ x64 only
 ```
 cmake -S . -B build -A x64
 cmake --build build --config Release
+ctest --test-dir build -C Release
 ```

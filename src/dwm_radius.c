@@ -29,7 +29,6 @@ enum
     SMALL
 };
 
-static const uint32_t stock_bits[] = {0x41000000u, 0x40800000u};
 static const float stock_radius[] = {8.0f, 4.0f};
 
 static const wchar_t no_original[] = L"is patched but has no original backup, restore it with sfc /scannow";
@@ -67,14 +66,12 @@ typedef struct
 typedef struct
 {
     DWORD text_size_offset;
-    DWORD text_rva;
+    DWORD text_size;
     DWORD slot_offset;
-    DWORD slot_rva;
 
     struct
     {
         DWORD offset;
-        DWORD rva;
         int kind;
     } sites[MAX_SITES];
 
@@ -208,20 +205,11 @@ static bool parse(const IMAGE* image, PE* pe)
 static bool function_calls(const PE* pe, DWORD rva, DWORD callee)
 {
     const IMAGE_RUNTIME_FUNCTION_ENTRY* entry = NULL;
-    for (DWORD low = 0, high = pe->function_count; low < high && entry == NULL;)
+    for (DWORD i = 0; i < pe->function_count && entry == NULL; i++)
     {
-        DWORD middle = low + (high - low) / 2;
-        if (rva < pe->functions[middle].BeginAddress)
+        if (rva >= pe->functions[i].BeginAddress && rva < pe->functions[i].EndAddress)
         {
-            high = middle;
-        }
-        else if (rva >= pe->functions[middle].EndAddress)
-        {
-            low = middle + 1;
-        }
-        else
-        {
-            entry = &pe->functions[middle];
+            entry = &pe->functions[i];
         }
     }
     for (int depth = 0; entry != NULL; depth++)
@@ -332,10 +320,10 @@ static const wchar_t* analyze(const IMAGE* image, LAYOUT* layout)
         {
             return no_original;
         }
-        uint32_t value;
+        float value;
         memcpy(&value, image->data + value_offset, sizeof(value));
-        int kind = value == stock_bits[WINDOW] ? WINDOW : value == stock_bits[SMALL] ? SMALL
-                                                                                     : -1;
+        int kind = value == stock_radius[WINDOW] ? WINDOW : value == stock_radius[SMALL] ? SMALL
+                                                                                         : -1;
         if (kind < 0 || !function_calls(&pe, rva, corner_style))
         {
             continue;
@@ -345,7 +333,6 @@ static const wchar_t* analyze(const IMAGE* image, LAYOUT* layout)
             return L"has more corner radius loads than expected";
         }
         layout->sites[layout->site_count].offset = pe.text->PointerToRawData + op + 3;
-        layout->sites[layout->site_count].rva = rva;
         layout->sites[layout->site_count++].kind = kind;
     }
     if (layout->site_count == 0)
@@ -362,9 +349,8 @@ static const wchar_t* analyze(const IMAGE* image, LAYOUT* layout)
         return L"has no unused space at the end of .text";
     }
     layout->text_size_offset = (DWORD)((const BYTE*)&pe.text->Misc.VirtualSize - image->data);
-    layout->text_rva = pe.text->VirtualAddress;
+    layout->text_size = slot + (DWORD)SLOT_SIZE;
     layout->slot_offset = pe.text->PointerToRawData + slot;
-    layout->slot_rva = pe.text->VirtualAddress + slot;
     return NULL;
 }
 
@@ -397,13 +383,11 @@ static bool patch(const IMAGE* original, const LAYOUT* layout, const long radius
     {
         if (radius[layout->sites[i].kind] >= 0)
         {
-            int32_t disp = (int32_t)((int64_t)layout->slot_rva + layout->sites[i].kind * (int64_t)sizeof(float) -
-                                     (layout->sites[i].rva + 4));
+            DWORD disp = layout->slot_offset + layout->sites[i].kind * (DWORD)sizeof(float) - (layout->sites[i].offset + 4);
             memcpy(patched->data + layout->sites[i].offset, &disp, sizeof(disp));
         }
     }
-    DWORD text_size = layout->slot_rva + (DWORD)SLOT_SIZE - layout->text_rva;
-    memcpy(patched->data + layout->text_size_offset, &text_size, sizeof(text_size));
+    memcpy(patched->data + layout->text_size_offset, &layout->text_size, sizeof(layout->text_size));
     return true;
 }
 
@@ -430,41 +414,14 @@ static bool enable_privileges(void)
     return ok;
 }
 
-static HANDLE open_privileged(const wchar_t* path, DWORD access)
-{
-    return CreateFileW(path, access, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL, OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS, NULL);
-}
-
 static bool rename_file(const wchar_t* from, const wchar_t* to, bool replace)
 {
-    union {
-        FILE_RENAME_INFO info;
-        BYTE bytes[sizeof(FILE_RENAME_INFO) + MAX_PATH * sizeof(wchar_t)];
-    } rename = {0};
-
-    rename.info.ReplaceIfExists = replace;
-    rename.info.FileNameLength = (DWORD)(wcslen(to) * sizeof(wchar_t));
-    wcscpy_s(rename.info.FileName, MAX_PATH, to);
-    HANDLE file = open_privileged(from, DELETE | SYNCHRONIZE);
-    bool ok = file != INVALID_HANDLE_VALUE && SetFileInformationByHandle(file, FileRenameInfo, &rename, sizeof(rename));
-    DWORD error = GetLastError();
-    if (file != INVALID_HANDLE_VALUE)
-    {
-        CloseHandle(file);
-    }
-    return ok || fail(error, L"Renaming", from);
+    return MoveFileExW(from, to, replace ? MOVEFILE_REPLACE_EXISTING : 0) || fail(GetLastError(), L"Renaming", from);
 }
 
 static bool remove_file(const wchar_t* path)
 {
-    FILE_DISPOSITION_INFO info = {TRUE};
-    HANDLE file = open_privileged(path, DELETE);
-    bool ok = file != INVALID_HANDLE_VALUE && SetFileInformationByHandle(file, FileDispositionInfo, &info, sizeof(info));
-    if (file != INVALID_HANDLE_VALUE)
-    {
-        CloseHandle(file);
-    }
-    if (ok || GetFileAttributesW(path) == INVALID_FILE_ATTRIBUTES)
+    if (DeleteFileW(path) || GetLastError() == ERROR_FILE_NOT_FOUND)
     {
         return true;
     }
@@ -527,40 +484,27 @@ static bool swap_in(const wchar_t* incoming, const wchar_t* outgoing, bool repla
 
 static bool restart_dwm(void)
 {
-    HANDLE processes[MAXIMUM_WAIT_OBJECTS];
-    DWORD count = 0;
-    DWORD found = 0;
     PROCESSENTRY32W entry = {.dwSize = sizeof(entry)};
     HANDLE snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
     if (snapshot == INVALID_HANDLE_VALUE)
     {
         return fail(GetLastError(), L"CreateToolhelp32Snapshot", NULL);
     }
-    for (BOOL more = Process32FirstW(snapshot, &entry); more && found < ARRAY_COUNT(processes);
-         more = Process32NextW(snapshot, &entry))
+    bool ok = true;
+    for (BOOL more = Process32FirstW(snapshot, &entry); more; more = Process32NextW(snapshot, &entry))
     {
         if (_wcsicmp(entry.szExeFile, L"dwm.exe") != 0)
         {
             continue;
         }
-        found++;
         HANDLE process = OpenProcess(PROCESS_TERMINATE | SYNCHRONIZE, FALSE, entry.th32ProcessID);
-        if (process != NULL && TerminateProcess(process, 0))
-        {
-            processes[count++] = process;
-        }
-        else if (process != NULL)
+        ok &= process != NULL && TerminateProcess(process, 0) && WaitForSingleObject(process, 5000) == WAIT_OBJECT_0;
+        if (process != NULL)
         {
             CloseHandle(process);
         }
     }
     CloseHandle(snapshot);
-    bool ok = count == found &&
-              (count == 0 || WaitForMultipleObjects(count, processes, TRUE, 5000) < WAIT_OBJECT_0 + count);
-    for (DWORD i = 0; i < count; i++)
-    {
-        CloseHandle(processes[i]);
-    }
     return ok || fail(0, L"could not restart DWM, sign out to load the new uDWM.dll", NULL);
 }
 

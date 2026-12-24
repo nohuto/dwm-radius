@@ -116,7 +116,7 @@ static bool in_bounds(const IMAGE* image, uint64_t offset, uint64_t size)
 
 static bool load(const wchar_t* path, IMAGE* image, bool optional)
 {
-    HANDLE file = CreateFileW(path, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_DELETE, NULL, OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS, NULL);
+    HANDLE file = CreateFileW(path, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_DELETE, NULL, OPEN_EXISTING, 0, NULL);
     if (file == INVALID_HANDLE_VALUE)
     {
         DWORD error = GetLastError();
